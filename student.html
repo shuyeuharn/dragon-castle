@@ -160,13 +160,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="vGame" hidden>
     <div class="top">
       <span><span class="dot" id="dot"></span><span id="me"></span></span>
-      <span hidden>⏱ <b id="sTime">90</b> 秒</span>
+      <span hidden>⏱ <b id="sTime">60</b> 秒</span>
       <span>我答對 <b id="sMine">0</b> 題</span>
     </div>
     <div class="stage sm" id="stage">
       <canvas id="scene" width="1280" height="720" role="img" aria-label="城堡、騎士與巨龍"></canvas>
       <div class="hud">
-        <div class="timer" id="timer">01:30</div>
+        <div class="timer" id="timer">01:00</div>
         <div class="hpwrap">
           <div class="hplabel"><span>巨龍</span><span id="hpText">100 / 100</span></div>
           <div class="hpbar"><div class="hpfill" id="hpFill"></div></div>
@@ -241,7 +241,7 @@ safe-buffer/index.js:
 const NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id);
 function svgEl(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
-const TOTAL=100, DUR=90, DSTART=1508, DEND=1030;
+const TOTAL=100, DUR=60, DSTART=1508, DEND=1030;
 let dx=DSTART, hpT=TOTAL, hitsT=0, tphase='ready';
 /* ---------- 戰場畫面：3D 算圖影格 + 即時特效 ---------- */
 const SC=(()=>{
@@ -301,7 +301,7 @@ const SC=(()=>{
     stuck=stuck.filter(a=>T-a.t<4200&&mode==='walk');stuck.forEach(a=>arrow(a.x+off,a.y,a.a,38,Math.min(1,(4200-(T-a.t))/600)));
     if(mode==='walk'&&cur&&T-lastSnort>3400){lastSnort=T;const[a,b]=mouth(cur);for(let i=0;i<5;i++)add({x:a-8,y:b-18,vx:-R(14,40),vy:-R(6,22),s:7,g:R(16,30),L:R(.9,1.7),c:'#b8aea6',a:.22})}
     men.forEach(m=>m.k!=='bow'&&man(m,T));
-    arrows=arrows.filter(a=>{const k=(T-a.t)/a.d;if(k<0)return true;if(k>=1){hurt(a.x1,a.y1);if(stuck.length<9)stuck.push({x:a.x1-(x-900),y:a.y1,a:a.an,t:T});return false}
+    arrows=arrows.filter(a=>{const k=(T-a.t)/a.d;if(k<0)return true;if(k>=1){hurt(a.x1,a.y1);window.DCS?.('arrow');if(stuck.length<9)stuck.push({x:a.x1-(x-900),y:a.y1,a:a.an,t:T});return false}
       const h=a.h,px=a.x0+(a.x1-a.x0)*k,py=a.y0+(a.y1-a.y0)*k-4*h*k*(1-k);a.an=Math.atan2(a.y1-a.y0-4*h*(1-2*k),a.x1-a.x0);arrow(px-Math.cos(a.an)*16,py-Math.sin(a.an)*16,a.an,46,.35);arrow(px,py,a.an,46);return true});
     /* 噴火 */
     if(mode==='fire'&&cur){const[a,b]=mouth(cur);if(s>.85&&s<4.2)for(let i=0;i<(K<.8?3:5);i++){const v=R(560,860),an=Math.PI-R(-.13,.30);add({f:1,x:a-R(0,20),y:b+R(-5,5),vx:Math.cos(an)*v,vy:Math.sin(an)*v,s:R(12,22),g:R(120,230),L:R(.55,1.05),a:R(.45,.7)})}
@@ -322,7 +322,7 @@ const SC=(()=>{
     attack(role){const T=now(),L=men.filter(m=>m.k===role).sort((a,b)=>a.t-b.t),m=L[0];m.t=T;
       const tx=x+R(-150,60),ty=tx<x-60?R(520,620):R(590,690);
       if(role==='bow'){const x0=m.x+m.w*.62,y0=m.y+m.h*.36;arrows.push({t:T+40,d:R(620,760),x0,y0,x1:tx,y1:ty,h:R(70,110),an:0})}
-      else setTimeout(()=>mode==='walk'&&hurt(x+R(-170,-20),R(600,700)),290)},
+      else setTimeout(()=>{if(mode==='walk'){hurt(x+R(-170,-20),R(600,700));window.DCS?.('sword')}},290)},
     end(win){mode=win?'fall':'fire';mt=now();burn=0;stuck=[]},
     reset(){mode='walk';x=DSTART;fx=[];arrows=[];stuck=[];nums=[];burn=0}
   }})();
@@ -437,10 +437,10 @@ $('chkBtn').onclick=()=>{
 
 /* ---------- 連線 ---------- */
 /* ---------- 中繼連線：同時連多條線路，任一條通即可；平板不需要和老師電腦直接互連 ---------- */
-const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://public:public@public.cloud.shiftr.io'];
 function relay(code,me,sub,pub,onmsg,onchange){
   const base='dragoncastle-k7q2/'+code+'/';let dead=false;
-  const cs=RELAYS.map((u,i)=>{const c=mqtt.connect(u,{clientId:'dc'+i+me+Math.random().toString(36).slice(2,8),clean:true,keepalive:25,connectTimeout:12000,reconnectPeriod:2500+Math.random()*2500,queueQoSZero:false,resubscribe:false,protocolVersion:4});c.up=false;
+  const cs=RELAYS.map((u,i)=>{const q=/^(wss?:\/\/)(?:(\w+):(\w+)@)?(.*)$/.exec(u);const c=mqtt.connect(q[1]+q[4],{username:q[2],password:q[3],clientId:'dc'+i+me+Math.random().toString(36).slice(2,8),clean:true,keepalive:25,connectTimeout:12000,reconnectPeriod:2500+Math.random()*2500,queueQoSZero:false,resubscribe:false,protocolVersion:4});c.up=false;
     c.on('connect',()=>c.subscribe(base+sub,{qos:0},e=>{if(!e){c.up=true;onchange()}}));
     c.on('close',()=>{if(c.up){c.up=false;onchange()}});c.on('error',()=>{});
     c.on('message',(t,b)=>{if(dead)return;let m;try{m=JSON.parse(b.toString())}catch(e){return}onmsg(m)});return c});
