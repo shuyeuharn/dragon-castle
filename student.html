@@ -148,8 +148,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="vJoin" class="joinCard">
     <h1>守護城堡</h1>
     <label>加入代碼（看黑板）<input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></label>
-    <label>我的座號<input id="sName" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="例如 12"></label>
-    <label>姓名（可不填，只印在證書上，不會傳出去）<input id="sReal" maxlength="12" autocomplete="off"></label>
     <span style="font-weight:700;color:#b9ad95">選擇我的兵種</span>
     <span class="roles"><button type="button" data-r="sword" aria-pressed="true">⚔ 劍士</button><button type="button" data-r="bow" aria-pressed="false">🏹 弓箭手</button></span>
     <button class="chkbtn" id="joinBtn">加入戰鬥</button>
@@ -196,8 +194,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <div class="cert">
         <small>CERTIFICATE · 守護城堡</small>
         <h3>屠龍勇士證書</h3>
-        <p>頒給</p>
-        <p class="who" id="cWho"></p>
         <p id="cWhat"></p>
         <p class="date" id="cDate"></p>
       </div>
@@ -429,7 +425,6 @@ $('chkBtn').onclick=()=>{
     r.classList.toggle('ok',ok);r.classList.toggle('no',!ok);r.querySelector('i').textContent=ok?'✓':'✗';
     if(ok)inp.disabled=true;else{bad++;inp.value=''}});
   if(bad){$('chkFb').className='fb no';$('chkFb').textContent=`還有 ${bad} 題不對，再算一次！`;reportCheck();return}
-  $('cWho').textContent=(name+' 號 '+$('sReal').value.trim()).trim();
   $('cWhat').textContent=`在「守護城堡」戰役中答對 ${mine} 題，並完成全部錯題檢核`;
   const d=new Date();$('cDate').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
   certOn=true;show('cert');reportCheck();
@@ -448,7 +443,7 @@ function relay(code,me,sub,pub,onmsg,onchange){
 }
 
 let peer=null,conn=null,bc=null,rl=null,lastHeard=0,retryT=0,lastN=0;const got=new Set();
-function post(m){m.from='S';m.uid=uid;m.name=name;m.role=role;m.id=uid+':'+Date.now().toString(36)+':'+(seq++);
+function post(m){m.from='S';m.uid=uid;m.role=role;m.id=uid+':'+Date.now().toString(36)+':'+(seq++);
   if(myG>0){m.g=myG;m.ok=mine;m.no=missed;if(view==='check'||view==='cert')m.chk={done:doneCount(),total:checkQs.length,cert:certOn}}
   try{conn?.open&&conn.send(m)}catch(e){}try{bc?.postMessage(m)}catch(e){}rl?.send(m)}
 function onState(m){
@@ -484,10 +479,9 @@ document.querySelector('.roles').onclick=e=>{const b=e.target.closest('button');
 const q=new URLSearchParams(location.search).get('room');if(q)$('codeIn').value=q.replace(/\D/g,'').slice(0,4);
 let joinRun=0;
 $('joinBtn').onclick=()=>{
-  const c=$('codeIn').value.replace(/\D/g,''),n=$('sName').value.trim();
+  const c=$('codeIn').value.replace(/\D/g,'');
   if(c.length!==4){$('joinErr').textContent='請輸入黑板上的 4 位數代碼';return}
-  if(!n){$('joinErr').textContent='請輸入座號';return}
-  code=c;name=n;$('joinErr').textContent='連線中…';$('me').textContent=(role==='bow'?'🏹 ':'⚔ ')+name+' 號';
+  code=c;$('joinErr').textContent='連線中…';$('me').textContent=role==='bow'?'🏹 弓箭手':'⚔ 劍士';
   connect();
   const run=++joinRun,t0=Date.now();(function wait(){if(lastHeard>t0){$('joinErr').textContent='';show('wait');post({t:'hello'});return}
     if(Date.now()-t0>9000)$('joinErr').textContent=rl?.n()?'網路正常，但找不到代碼 '+code+' 的老師畫面，請再看一次黑板':'平板連不上網路中繼，繼續嘗試中…（請檢查 Wi-Fi）';if(run===joinRun)setTimeout(wait,300)})();

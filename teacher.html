@@ -130,7 +130,7 @@ td.num{font-variant-numeric:tabular-nums;font-weight:700}
   <div class="rosterHead"><h2>學生名單</h2><span class="note" id="rosterNote">學生加入後會出現在這裡</span></div>
   <div style="overflow-x:auto">
   <table>
-    <thead><tr><th>座號</th><th>兵種</th><th>答對</th><th>答錯</th><th>錯題檢核</th><th>連線</th></tr></thead>
+    <thead><tr><th>平板</th><th>兵種</th><th>答對</th><th>答錯</th><th>錯題檢核</th><th>連線</th></tr></thead>
     <tbody id="roster"></tbody>
   </table>
   </div>
@@ -339,14 +339,14 @@ $('fsBtn').onclick=()=>{const s=$('stage');(document.fullscreenElement?document.
 const students={}; // uid -> {name,role,ok,no,chk:{done,total,cert},on,seen}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderRoster(){
-  const list=Object.values(students).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));
+  const list=Object.values(students).sort((a,b)=>a.num-b.num);
   const on=list.filter(s=>s.on).length;
   $('nSmall').textContent=on;$('nBig').textContent=on;
   $('rosterEmpty').hidden=list.length>0;
   $('rosterNote').textContent=list.length?`共 ${list.length} 人，${on} 人在線`:'學生加入後會出現在這裡';
   $('roster').innerHTML=list.map(s=>{
     const c=s.chk;const chk=!c?'—':c.cert?'✓ 完成，已拿證書':`進行中 ${c.done}/${c.total}`;
-    return `<tr class="${s.on?'':'off'}"><td>${esc(s.name)}</td><td>${s.role==='bow'?'🏹 弓箭手':'⚔ 劍士'}</td><td class="num">${s.ok}</td><td class="num">${s.no}</td><td>${chk}</td><td>${s.on?'在線':'離線'}</td></tr>`}).join('');
+    return `<tr class="${s.on?'':'off'}"><td>平板 ${s.num}</td><td>${s.role==='bow'?'🏹 弓箭手':'⚔ 劍士'}</td><td class="num">${s.ok}</td><td class="num">${s.no}</td><td>${chk}</td><td>${s.on?'在線':'離線'}</td></tr>`}).join('');
 }
 setInterval(()=>{const now=Date.now();let ch=false;for(const s of Object.values(students)){const on=now-s.seen<12000;if(on!==s.on){s.on=on;ch=true}}if(ch)renderRoster()},2000);
 
@@ -366,8 +366,8 @@ const seen=new Set();
 function onMsg(m){
   if(!m||m.from!=='S'||!m.uid||seen.has(m.id))return;seen.add(m.id);
   let s=students[m.uid];
-  if(!s)s=students[m.uid]={name:'',role:'sword',ok:0,no:0,chk:null,on:true,seen:0};
-  s.name=String(m.name||'').slice(0,12)||'未命名';s.role=m.role==='bow'?'bow':'sword';s.seen=Date.now();s.on=true;
+  if(!s)s=students[m.uid]={num:Object.keys(students).length+1,role:'sword',ok:0,no:0,chk:null,on:true,seen:0};
+  s.role=m.role==='bow'?'bow':'sword';s.seen=Date.now();s.on=true;
   if(m.g===g&&g){   // 平板每次都送「累計」答對數，漏掉的訊息下一次會自動補上
     let k=Math.min(60,(m.ok|0)-s.ok);while(k-->0&&hit(s.role))s.ok++;
     s.no=Math.max(s.no,m.no|0);if(m.chk)s.chk={done:+m.chk.done||0,total:+m.chk.total||0,cert:!!m.chk.cert}}
